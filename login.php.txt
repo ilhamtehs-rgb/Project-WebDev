@@ -1,0 +1,341 @@
+<?php
+// ============================================================
+// FILE : login.php
+// ============================================================
+session_start();
+
+// Kalau sudah login, langsung ke dashboard
+if (isset($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
+
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once 'config/database.php';
+
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
+    if (empty($username) || empty($password)) {
+        $error = 'Username dan password tidak boleh kosong.';
+    } else {
+        $username = $koneksi->real_escape_string($username);
+        $hash     = hash('sha256', $password);
+
+        $q = $koneksi->query(
+            "SELECT id, nama, username, role FROM users
+             WHERE username = '$username' AND password = '$hash' LIMIT 1"
+        );
+
+        if ($q && $q->num_rows > 0) {
+            $user = $q->fetch_assoc();
+            $_SESSION['user_id']   = $user['id'];
+            $_SESSION['user_nama'] = $user['nama'];
+            $_SESSION['user_role'] = $user['role'];
+            $_SESSION['username']  = $user['username'];
+            header('Location: index.php');
+            exit;
+        } else {
+            $error = 'Username atau password salah. Silakan coba lagi.';
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login &mdash; Inventaris Aset Sekolah</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d1f35 0%, #1e3a5f 50%, #1a5fa8 100%);
+            padding: 1rem;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-card {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.35);
+            overflow: hidden;
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #0d1f35, #1e3a5f);
+            padding: 2.5rem 2rem 2rem;
+            text-align: center;
+        }
+
+        .login-logo {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 1rem;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 3px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .login-logo svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .login-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .login-subtitle {
+            font-size: 0.8rem;
+            color: #93c5fd;
+            font-weight: 500;
+        }
+
+        .login-body {
+            padding: 2rem;
+        }
+
+        .login-label {
+            display: block;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.4rem;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.9rem;
+            color: #1e293b;
+            background: #f8fafc;
+            outline: none;
+            transition: all 0.15s ease;
+            margin-bottom: 1.1rem;
+        }
+
+        .login-input:focus {
+            border-color: #3b82f6;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+        }
+
+        .login-input-wrapper {
+            position: relative;
+        }
+
+        .toggle-pw {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-70%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #94a3b8;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .toggle-pw:hover { color: #475569; }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+            margin-top: 0.5rem;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37,99,235,0.4);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .login-error {
+            background: #fff1f2;
+            border: 1px solid #fda4af;
+            color: #9f1239;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.83rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .login-footer {
+            text-align: center;
+            padding: 1rem 2rem 1.5rem;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .login-hint {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .login-hint strong {
+            color: #64748b;
+        }
+
+        .login-decoration {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-decoration p {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .login-decoration span {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="login-card">
+
+        <!-- Header -->
+        <div class="login-header">
+            <div class="login-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+                    <rect width="64" height="64" rx="16" fill="#1e3a5f"/>
+                    <path d="M32 10L8 24v4h4v22h10V36h10v14h10V28h4v-4L32 10z" fill="#60a5fa"/>
+                    <path d="M26 36h12v14H26z" fill="#1e3a5f"/>
+                    <circle cx="32" cy="20" r="4" fill="#f0f9ff"/>
+                </svg>
+            </div>
+            <p class="login-title">Inventaris Aset</p>
+            <p class="login-subtitle">SMKN 4 BANDUNG</p>
+        </div>
+
+        <!-- Body -->
+        <div class="login-body">
+
+            <div class="login-decoration">
+                <p>Selamat Datang 👋</p>
+                <span>Silakan login untuk melanjutkan</span>
+            </div>
+
+            <?php if (!empty($error)): ?>
+            <div class="login-error">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <?php echo htmlspecialchars($error); ?>
+            </div>
+            <?php endif; ?>
+
+            <form method="POST" action="login.php" onsubmit="return cekLogin()">
+
+                <label class="login-label" for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    class="login-input"
+                    placeholder="Masukkan username"
+                    value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>"
+                    autocomplete="username"
+                    autofocus
+                >
+
+                <label class="login-label" for="password">Password</label>
+                <div class="login-input-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="login-input"
+                        placeholder="Masukkan password"
+                        autocomplete="current-password"
+                    >
+                    <button type="button" class="toggle-pw" onclick="togglePassword()" title="Tampilkan password">
+                        <svg id="iconEye" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+
+                <button type="submit" class="login-btn">
+                    Masuk ke Dashboard
+                </button>
+
+            </form>
+        </div>
+
+        <!-- Footer -->
+        <div class="login-footer">
+            <p class="login-hint">
+                Default login: <strong>admin</strong> / <strong>admin123</strong>
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function togglePassword() {
+    const pw  = document.getElementById('password');
+    const ico = document.getElementById('iconEye');
+    if (pw.type === 'password') {
+        pw.type = 'text';
+        ico.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    } else {
+        pw.type = 'password';
+        ico.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+}
+
+function cekLogin() {
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value.trim();
+    if (!u || !p) {
+        alert('Username dan password harus diisi!');
+        return false;
+    }
+    return true;
+}
+</script>
+
+</body>
+</html>

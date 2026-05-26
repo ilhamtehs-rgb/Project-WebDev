@@ -1,0 +1,33 @@
+<?php
+// ============================================================
+// FILE   : config/database.php
+// FUNGSI : Konfigurasi dan koneksi ke database MySQL
+// ============================================================
+
+define('DB_HOST',    'localhost');
+define('DB_USER',    'root');         // Ganti sesuai username MySQL Anda
+define('DB_PASS',    '');             // Ganti sesuai password MySQL Anda
+define('DB_NAME',    'db_inventaris_sekolah');
+define('DB_CHARSET', 'utf8mb4');
+
+// --- Buat koneksi menggunakan MySQLi ---
+$koneksi = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+
+// --- Cek koneksi ---
+if ($koneksi->connect_error) {
+    // Tampilkan pesan error yang aman (jangan tampilkan detail di production)
+    die(
+        '<div style="font-family:sans-serif;background:#fff0f0;color:#c0392b;'
+        . 'border:1px solid #e74c3c;border-radius:8px;padding:20px;margin:20px auto;max-width:600px;">'
+        . '<strong>&#9888; Koneksi Database Gagal!</strong><br>'
+        . 'Pastikan MySQL server berjalan dan konfigurasi di <code>config/database.php</code> sudah benar.<br><br>'
+        . '<small>Error: ' . htmlspecialchars($koneksi->connect_error) . '</small>'
+        . '</div>'
+    );
+}
+
+// --- Set charset agar mendukung karakter Unicode (emoji, aksara, dll) ---
+$koneksi->set_charset(DB_CHARSET);
+
+// --- Set timezone ---
+date_default_timezone_set('Asia/Jakarta');
